@@ -7,7 +7,9 @@ Wants=network-online.target postgresql.service
 ContainerName=goterraformd
 Image=ghcr.io/funtimecoding/terraform:v0.11.331
 Network=host
+AddHost=h5:10.0.0.1
 Volume=goterraformd-data:/srv
+Volume=/etc/goterraformd/proxmox.pem:/etc/ssl/certs/proxmox.pem:ro
 Environment=REPOSITORY=https://github.com/AfterHours-Systems/sage.git
 Environment=CLONE_DIRECTORY=/srv/sage
 Environment=TERRAFORM_DIRECTORY=strata/terraform
