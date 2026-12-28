@@ -1,0 +1,24 @@
+[Unit]
+Description=Terraform apply runner
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Container]
+ContainerName=goterraformd
+Image=ghcr.io/funtimecoding/terraform:v0.11.331
+Network=host
+Volume=goterraformd-data:/srv
+Environment=REPOSITORY=https://github.com/AfterHours-Systems/sage.git
+Environment=CLONE_DIRECTORY=/srv/sage
+Environment=TERRAFORM_DIRECTORY=strata/terraform
+Environment=METRIC_BIND_ADDRESS=127.0.0.1
+Environment=TF_IN_AUTOMATION=1
+EnvironmentFile=/etc/goterraformd/environment
+StopTimeout=40
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
