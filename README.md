@@ -10,6 +10,9 @@ file on the VM and never go in here.
 - `strata/terraform/` - what exists on h5
 - `strata/quadlet/` - how goterraformd runs on the VM, as a podman container
   under systemd
+- `strata/host/` - which public ports of h5 lead to a guest. Installed by hand:
+  `guest-forward.nft` goes to `/etc/`, `guest-forward.service` to
+  `/etc/systemd/system/`, and `systemctl reload guest-forward` applies a change
 
 ## Setting up the VM
 

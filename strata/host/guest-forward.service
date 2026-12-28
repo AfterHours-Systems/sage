@@ -1,0 +1,14 @@
+[Unit]
+Description=Public ports leading to guests
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft --file /etc/guest-forward.nft
+ExecReload=/usr/sbin/nft --file /etc/guest-forward.nft
+ExecStop=/usr/sbin/nft delete table ip guest_forward
+
+[Install]
+WantedBy=multi-user.target
