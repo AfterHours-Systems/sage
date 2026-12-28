@@ -13,6 +13,64 @@ file on the VM and never go in here.
 - `strata/host/` - which public ports of h5 lead to a guest. Installed by hand:
   `guest-forward.nft` goes to `/etc/`, `guest-forward.service` to
   `/etc/systemd/system/`, and `systemctl reload guest-forward` applies a change
+- `strata/workstation/` - the tunnel to the cluster, for macOS and Linux
+
+## Reaching the cluster
+
+`reed` is closed from outside. An SSH tunnel to h5 leads to its API, and only
+there: the key for it can't log in, run anything or reach another machine. A
+tunnel goes one way, so h5 can start nothing towards your computer.
+
+1. Make a key for the tunnel alone, without a passphrase, since it starts
+   without you: `ssh-keygen -t ed25519 -N '' -C reed-tunnel -f ~/.ssh/reed-tunnel`
+2. Have it added on h5, by anyone with root there, as a line of its own in
+   `/var/lib/tunnel/.ssh/authorized_keys`:
+
+   ```
+   restrict,port-forwarding,permitopen="10.0.0.10:6443",permitlisten="localhost:1" <the .pub file's content>
+   ```
+
+3. Connect once by hand and compare h5's fingerprint before saying yes. It then
+   answers that the account is not available, which is right:
+   `ssh -i ~/.ssh/reed-tunnel tunnel@h5.shiin.org`
+4. Let your computer keep the tunnel up. On macOS:
+
+   ```
+   cp strata/workstation/org.shiin.reed.plist ~/Library/LaunchAgents/
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.shiin.reed.plist
+   ```
+
+   On Linux:
+
+   ```
+   mkdir -p ~/.config/systemd/user
+   cp strata/workstation/reed-tunnel.service ~/.config/systemd/user/
+   systemctl --user enable --now reed-tunnel
+   ```
+
+5. Get the kubeconfig. It is the admin's and opens the whole cluster, so it never
+   goes through a chat. On the `terraform` VM:
+
+   ```
+   sudo podman exec goterraformd sh -c 'cd /srv/sage/strata/terraform && terraform output -raw reed_kubeconfig'
+   ```
+
+   Save it as `~/.kube/reed`, readable by you alone, and change the server in it
+   from `https://10.0.0.10:6443` to `https://127.0.0.1:16443`.
+6. `kubectl --kubeconfig ~/.kube/reed get node`
+
+After a few failed logins h5 refuses your address for some minutes. If the
+tunnel stops for no visible reason, wait before searching.
+
+The user on h5 was made once:
+
+```
+useradd --system --user-group --create-home --home-dir /var/lib/tunnel --shell /usr/sbin/nologin tunnel
+chmod 755 /var/lib/tunnel
+install -d -m 755 /var/lib/tunnel/.ssh
+```
+
+`authorized_keys` belongs to root with mode `0644`, so the user can't change it.
 
 ## Setting up the VM
 
