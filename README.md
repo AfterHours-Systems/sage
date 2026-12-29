@@ -14,6 +14,31 @@ file on the VM and never go in here.
   `guest-forward.nft` goes to `/etc/`, `guest-forward.service` to
   `/etc/systemd/system/`, and `systemctl reload guest-forward` applies a change
 - `strata/workstation/` - the tunnel to the cluster, for macOS and Linux
+- `strata/manifest/` - what runs in the cluster, one folder each
+
+## Deploying to the cluster
+
+ArgoCD keeps the cluster equal to `main`, looking every few minutes. To add
+something, give it a folder in `strata/manifest/` and an Application in
+`strata/manifest/argocd/application/` that points at it. Plain manifests,
+kustomize and Helm charts all work; whoever looks after a folder picks. What is
+changed by hand in the cluster is set back, and what leaves the repository
+leaves the cluster.
+
+terraform installs ArgoCD once, on a new cluster. From then on it updates
+itself: raise the version in `strata/manifest/argocd/kustomization.yaml`.
+
+Its page, with the tunnel up, is at https://127.0.0.1:8443 while this runs:
+
+```
+kubectl --context reed --namespace argocd port-forward service/argocd-server 8443:443
+```
+
+The user is `admin`, the first password:
+
+```
+kubectl --context reed --namespace argocd get secret argocd-initial-admin-secret --output go-template='{{.data.password | base64decode}}'
+```
 
 ## Reaching the cluster
 

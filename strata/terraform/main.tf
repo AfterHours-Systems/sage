@@ -2,6 +2,10 @@ terraform {
   backend "pg" {}
 
   required_providers {
+    kubectl = {
+      source  = "alekc/kubectl"
+      version = "3.0.4"
+    }
     proxmox = {
       source  = "bpg/proxmox"
       version = "0.127.0"
