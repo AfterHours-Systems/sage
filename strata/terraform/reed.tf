@@ -2,13 +2,32 @@ locals {
   reed_address       = "10.0.0.10"
   talos_version      = "v1.14.9"
   kubernetes_version = "1.37.4"
+
+  # The settings format the cluster was made with. It stays when Talos moves on
+  talos_contract = "v1.14.9"
+}
+
+# Both come from the environment on the terraform VM. Without a key, reed stays
+# out of the VPN
+variable "reed_vpn_server" {
+  type    = string
+  default = ""
+}
+
+variable "reed_vpn_key" {
+  type      = string
+  default   = ""
+  sensitive = true
 }
 
 resource "talos_image_factory_schematic" "reed" {
   schematic = yamlencode({
     customization = {
       systemExtensions = {
-        officialExtensions = ["siderolabs/qemu-guest-agent"]
+        officialExtensions = [
+          "siderolabs/qemu-guest-agent",
+          "siderolabs/tailscale",
+        ]
       }
     }
   })
@@ -100,7 +119,7 @@ resource "proxmox_virtual_environment_vm" "reed" {
 }
 
 resource "talos_machine_secrets" "reed" {
-  talos_version = local.talos_version
+  talos_version = local.talos_contract
 }
 
 data "talos_machine_configuration" "reed" {
@@ -108,18 +127,20 @@ data "talos_machine_configuration" "reed" {
   machine_type       = "controlplane"
   cluster_endpoint   = "https://${local.reed_address}:6443"
   machine_secrets    = talos_machine_secrets.reed.machine_secrets
-  talos_version      = local.talos_version
+  talos_version      = local.talos_contract
   kubernetes_version = local.kubernetes_version
 
-  config_patches = [
-    # Both APIs answer through a tunnel too
+  config_patches = concat([
+    # Both APIs answer through a tunnel too, and by name in the VPN. The cluster
+    # itself stays on the internal network, whatever other addresses appear
     yamlencode({
-      machine = { certSANs = ["127.0.0.1"] }
+      machine = { certSANs = ["127.0.0.1", "reed.shiin.org"] }
+      cluster = { etcd = { advertisedSubnets = ["10.0.0.0/24"] } }
     }),
     yamlencode({
       apiVersion    = "v1alpha1"
       kind          = "KubeAPIServerConfig"
-      certExtraSANs = ["127.0.0.1"]
+      certExtraSANs = ["127.0.0.1", "reed.shiin.org"]
     }),
     yamlencode({
       apiVersion = "v1alpha1"
@@ -137,22 +158,40 @@ data "talos_machine_configuration" "reed" {
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
+      nodeIP     = { validSubnets = ["10.0.0.0/24"] }
       taints = {
         "node-role.kubernetes.io/control-plane" = { "$patch" = "delete" }
       }
     }),
-  ]
+    ], var.reed_vpn_key == "" ? [] : [
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "ExtensionServiceConfig"
+      name       = "tailscale"
+      environment = [
+        "TS_AUTHKEY=${var.reed_vpn_key}",
+        "TS_AUTH_ONCE=true",
+        "TS_HOSTNAME=reed",
+        "TS_ACCEPT_DNS=false",
+        "TS_EXTRA_ARGS=--login-server=${var.reed_vpn_server} --accept-routes=false",
+      ]
+    }),
+  ])
 }
 
-resource "talos_machine_configuration_apply" "reed" {
-  depends_on                  = [proxmox_virtual_environment_vm.reed]
-  client_configuration        = talos_machine_secrets.reed.client_configuration
-  machine_configuration_input = data.talos_machine_configuration.reed.machine_configuration
-  node                        = local.reed_address
+# Also upgrades: a new version or extension is installed in place, with a
+# restart. A single node has nowhere to drain to
+resource "talos_machine" "reed" {
+  depends_on            = [proxmox_virtual_environment_vm.reed]
+  client_configuration  = talos_machine_secrets.reed.client_configuration
+  machine_configuration = data.talos_machine_configuration.reed.machine_configuration
+  image                 = data.talos_image_factory_urls.reed.urls.installer
+  node                  = local.reed_address
+  drain_on_upgrade      = false
 }
 
 resource "talos_machine_bootstrap" "reed" {
-  depends_on           = [talos_machine_configuration_apply.reed]
+  depends_on           = [talos_machine.reed]
   client_configuration = talos_machine_secrets.reed.client_configuration
   node                 = local.reed_address
 }

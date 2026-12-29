@@ -1,0 +1,16 @@
+// Who reaches whom in the VPN. What no grant names is refused.
+{
+  "tagOwners": {
+    "tag:reed": [],
+  },
+
+  // Every member reaches the cluster: its pages and the Kubernetes API.
+  // The cluster reaches no member, and members don't reach each other.
+  "grants": [
+    {
+      "src": ["autogroup:member"],
+      "dst": ["tag:reed"],
+      "ip": ["tcp:443", "tcp:6443"],
+    },
+  ],
+}

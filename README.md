@@ -15,15 +15,24 @@ file on the VM and never go in here.
   `/etc/systemd/system/`, and `systemctl reload guest-forward` applies a change
 - `strata/workstation/` - the tunnel to the cluster, for macOS and Linux
 - `strata/manifest/` - what runs in the cluster, one folder each
+- `strata/headscale/` - who reaches whom in the VPN, installed by hand beside
+  headscale's configuration
+
+## Updating Talos
+
+Raise `talos_version` in `strata/terraform/reed.tf`. terraform installs it on the
+running node, which restarts once and is away for some minutes; what runs on it
+comes back by itself. `talos_contract` stays as it is.
 
 ## Deploying to the cluster
 
 ArgoCD keeps the cluster equal to `main`, looking every few minutes. To add
 something, give it a folder in `strata/manifest/` and an Application in
 `strata/manifest/argocd/application/` that points at it. Plain manifests,
-kustomize and Helm charts all work; whoever looks after a folder picks. What is
-changed by hand in the cluster is set back, and what leaves the repository
-leaves the cluster.
+kustomize and Helm charts all work; whoever looks after a folder picks. A value
+written in a manifest and changed by hand in the cluster is set back; one the
+manifest leaves out, such as a Deployment's `replicas`, is not watched. What
+leaves the repository leaves the cluster.
 
 terraform installs ArgoCD once, on a new cluster. From then on it updates
 itself: raise the version in `strata/manifest/argocd/kustomization.yaml`.
@@ -135,6 +144,8 @@ Debian 13, as root.
    PG_CONN_STR=postgres://terraform:<password>@127.0.0.1:5432/terraform?sslmode=disable
    PROXMOX_VE_ENDPOINT=https://h5:8006
    PROXMOX_VE_API_TOKEN=terraform@pve!sage=<token>
+   TF_VAR_reed_vpn_server=<headscale's address>
+   TF_VAR_reed_vpn_key=<a key tagged tag:reed, made there with headscale preauthkeys create>
    SENTRY_LOCATOR=<where errors are reported>
    SERVICE_TOKEN=<a long random string, for calling goterraformd>
    ```
