@@ -55,8 +55,6 @@ resource "proxmox_virtual_environment_vm" "pelican" {
     }
   }
 
-  # The image is only read when the VM is created, so a newer one never
-  # replaces a running VM
   lifecycle {
     ignore_changes = [disk[0].import_from]
   }

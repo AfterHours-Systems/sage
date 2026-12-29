@@ -1,14 +1,10 @@
 locals {
   reed_address       = "10.0.0.10"
   talos_version      = "v1.14.9"
+  talos_contract     = "v1.14.9"
   kubernetes_version = "1.37.4"
-
-  # The settings format the cluster was made with. It stays when Talos moves on
-  talos_contract = "v1.14.9"
 }
 
-# Both come from the environment on the terraform VM. Without a key, reed stays
-# out of the VPN
 variable "reed_vpn_server" {
   type    = string
   default = ""
@@ -48,9 +44,6 @@ resource "proxmox_download_file" "talos" {
   url          = data.talos_image_factory_urls.reed.urls.disk_image
   overwrite    = false
 
-  # Only a new node boots from it, and talos_machine then installs what is
-  # wanted. Replacing the file would need the right to delete on this storage,
-  # which reaches the disks of guests terraform must not touch
   lifecycle {
     ignore_changes = [file_name, url]
   }
@@ -65,7 +58,6 @@ resource "proxmox_virtual_environment_vm" "reed" {
   scsi_hardware   = "virtio-scsi-pci"
   stop_on_destroy = true
 
-  # Talos has no agent running until its configuration arrives
   agent {
     enabled = true
     wait_for_ip {
@@ -138,16 +130,14 @@ data "talos_machine_configuration" "reed" {
   kubernetes_version = local.kubernetes_version
 
   config_patches = concat([
-    # Both APIs answer through a tunnel too, and by name in the VPN. The cluster
-    # itself stays on the internal network, whatever other addresses appear
     yamlencode({
-      machine = { certSANs = ["127.0.0.1", "reed.shiin.org"] }
+      machine = { certSANs = ["127.0.0.1", "reed.i.shiin.org"] }
       cluster = { etcd = { advertisedSubnets = ["10.0.0.0/24"] } }
     }),
     yamlencode({
       apiVersion    = "v1alpha1"
       kind          = "KubeAPIServerConfig"
-      certExtraSANs = ["127.0.0.1", "reed.shiin.org"]
+      certExtraSANs = ["127.0.0.1", "reed.i.shiin.org"]
     }),
     yamlencode({
       apiVersion = "v1alpha1"
@@ -161,7 +151,6 @@ data "talos_machine_configuration" "reed" {
       installer    = { image = data.talos_image_factory_urls.reed.urls.installer }
       provisioning = { diskSelector = { match = "disk.dev_path == \"/dev/sda\"" } }
     }),
-    # The only node runs the workloads too
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
@@ -186,8 +175,6 @@ data "talos_machine_configuration" "reed" {
   ])
 }
 
-# Also upgrades: a new version or extension is installed in place, with a
-# restart. A single node has nowhere to drain to
 resource "talos_machine" "reed" {
   depends_on            = [proxmox_virtual_environment_vm.reed]
   client_configuration  = talos_machine_secrets.reed.client_configuration

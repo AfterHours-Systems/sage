@@ -13,7 +13,6 @@ file on the VM and never go in here.
 - `strata/host/` - which public ports of h5 lead to a guest. Installed by hand:
   `guest-forward.nft` goes to `/etc/`, `guest-forward.service` to
   `/etc/systemd/system/`, and `systemctl reload guest-forward` applies a change
-- `strata/workstation/` - the tunnel to the cluster, for macOS and Linux
 - `strata/manifest/` - what runs in the cluster, one folder each
 - `strata/headscale/` - who reaches whom in the VPN, installed by hand beside
   headscale's configuration
@@ -37,7 +36,7 @@ leaves the repository leaves the cluster.
 terraform installs ArgoCD once, on a new cluster. From then on it updates
 itself: raise the version in `strata/manifest/argocd/kustomization.yaml`.
 
-Its page, with the tunnel up, is at https://127.0.0.1:8443 while this runs:
+Its page, with the VPN on, is at https://127.0.0.1:8443 while this runs:
 
 ```
 kubectl --context reed --namespace argocd port-forward service/argocd-server 8443:443
@@ -51,60 +50,44 @@ kubectl --context reed --namespace argocd get secret argocd-initial-admin-secret
 
 ## Reaching the cluster
 
-`reed` is closed from outside. An SSH tunnel to h5 leads to its API, and only
-there: the key for it can't log in, run anything or reach another machine. A
-tunnel goes one way, so h5 can start nothing towards your computer.
+`reed` is closed from outside and reached through a VPN: Tailscale's client with
+a headscale server of our own. A member reaches `reed` on 443 and 6443,
+`reed` reaches no member, and members don't reach each other.
 
-1. Make a key for the tunnel alone, without a passphrase, since it starts
-   without you: `ssh-keygen -t ed25519 -N '' -C reed-tunnel -f ~/.ssh/reed-tunnel`
-2. Have it added on h5, by anyone with root there, as a line of its own in
-   `/var/lib/tunnel/.ssh/authorized_keys`:
+The server hands out these rules, so whoever took it over could change them. The
+options below refuse on your own computer what it must never decide: who may
+connect to you, where your traffic goes, and what a name means. Every device
+needs them.
 
-   ```
-   restrict,port-forwarding,permitopen="10.0.0.10:6443",permitlisten="localhost:1" <the .pub file's content>
-   ```
-
-3. Connect once by hand and compare h5's fingerprint before saying yes. It then
-   answers that the account is not available, which is right:
-   `ssh -i ~/.ssh/reed-tunnel tunnel@h5.shiin.org`
-4. Let your computer keep the tunnel up. On macOS:
+1. Install the client. On macOS `brew install --cask tailscale-app`, and open it
+   once to allow the VPN. Don't log in there: that leads to Tailscale's own
+   service instead of ours.
+2. Join, with the server's address from one of us:
 
    ```
-   cp strata/workstation/org.shiin.reed.plist ~/Library/LaunchAgents/
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.shiin.reed.plist
+   tailscale up --login-server=<headscale's address> --shields-up --accept-routes=false --accept-dns=false
    ```
 
-   On Linux:
-
-   ```
-   mkdir -p ~/.config/systemd/user
-   cp strata/workstation/reed-tunnel.service ~/.config/systemd/user/
-   systemctl --user enable --now reed-tunnel
-   ```
-
-5. Get the kubeconfig. It is the admin's and opens the whole cluster, so it never
-   goes through a chat. On the `terraform` VM:
+   On macOS the command is
+   `/Applications/Tailscale.app/Contents/MacOS/Tailscale`.
+3. It prints an address. The page there shows an ID; send it to whoever runs
+   headscale, who lets you in with
+   `headscale auth register --auth-id <ID> --user <you>`.
+4. `tailscale status` lists `reed` and its address.
+5. Get the kubeconfig. It is the admin's and opens the whole cluster, so it goes
+   through a chat only encrypted, such as with `age` to your SSH public key. On
+   the `terraform` VM:
 
    ```
    sudo podman exec goterraformd sh -c 'cd /srv/sage/strata/terraform && terraform output -raw reed_kubeconfig'
    ```
 
-   Save it as `~/.kube/reed`, readable by you alone, and change the server in it
-   from `https://10.0.0.10:6443` to `https://127.0.0.1:16443`.
+   Save it as `~/.kube/reed`, readable by you alone, and put `reed`'s address
+   from the VPN in place of `10.0.0.10`.
 6. `kubectl --kubeconfig ~/.kube/reed get node`
 
-After a few failed logins h5 refuses your address for some minutes. If the
-tunnel stops for no visible reason, wait before searching.
-
-The user on h5 was made once:
-
-```
-useradd --system --user-group --create-home --home-dir /var/lib/tunnel --shell /usr/sbin/nologin tunnel
-chmod 755 /var/lib/tunnel
-install -d -m 755 /var/lib/tunnel/.ssh
-```
-
-`authorized_keys` belongs to root with mode `0644`, so the user can't change it.
+Never enable `--remote-config`: it hands the server every other setting. Join
+single devices only, never one that routes into a home.
 
 ## Setting up the VM
 

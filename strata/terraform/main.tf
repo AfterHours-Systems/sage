@@ -17,7 +17,6 @@ terraform {
   }
 }
 
-# Endpoint and token come from the environment on the terraform VM
 provider "proxmox" {}
 
 resource "proxmox_download_file" "debian_trixie" {

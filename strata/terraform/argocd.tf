@@ -19,8 +19,6 @@ locals {
   argocd_foundation = ["Namespace", "CustomResourceDefinition"]
 }
 
-# Installs ArgoCD once. It manages the same folder itself from then on, so
-# terraform neither updates nor deletes what it put there
 resource "kubectl_manifest" "argocd_foundation" {
   for_each = {
     for name, document in local.argocd_documents :
