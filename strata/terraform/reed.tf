@@ -47,6 +47,13 @@ resource "proxmox_download_file" "talos" {
   file_name    = "talos-${local.talos_version}-nocloud-amd64.qcow2"
   url          = data.talos_image_factory_urls.reed.urls.disk_image
   overwrite    = false
+
+  # Only a new node boots from it, and talos_machine then installs what is
+  # wanted. Replacing the file would need the right to delete on this storage,
+  # which reaches the disks of guests terraform must not touch
+  lifecycle {
+    ignore_changes = [file_name, url]
+  }
 }
 
 resource "proxmox_virtual_environment_vm" "reed" {
