@@ -1,0 +1,39 @@
+---
+# https://github.com/openbao/openbao
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: openbao}
+spec:
+  selector: {matchLabels: {app: openbao}}
+  revisionHistoryLimit: 0
+  strategy: {type: Recreate}
+  template:
+    metadata: {labels: {app: openbao}}
+    spec:
+      serviceAccountName: openbao
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: openbao
+        image: docker.io/openbao/openbao:2.7.4
+        command: [bao]
+        args: [server, -config=/openbao/config/openbao.hcl]
+        env: [{name: BAO_ADDR, value: 'http://127.0.0.1:8200'}]
+        ports: [{name: web, containerPort: 8200}]
+        readinessProbe: {httpGet: {path: '/v1/sys/health?sealedcode=200&uninitcode=200', port: web}}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        volumeMounts:
+        - {name: config, mountPath: /openbao/config}
+        - {name: setup, mountPath: /openbao/setup}
+        - {name: data, mountPath: /openbao/file}
+      volumes:
+      - {name: config, configMap: {name: openbao-fcm}}
+      - {name: setup, configMap: {name: setup-fcm}}
+      - {name: data, persistentVolumeClaim: {claimName: openbao}}

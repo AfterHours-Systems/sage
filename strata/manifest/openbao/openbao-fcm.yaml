@@ -1,0 +1,18 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: openbao-fcm}
+data:
+  openbao.hcl: |
+    storage "raft" {
+      path    = "/openbao/file"
+      node_id = "openbao"
+    }
+    listener "tcp" {
+      address         = "0.0.0.0:8200"
+      cluster_address = "127.0.0.1:8201"
+      tls_disable     = 1
+    }
+    api_addr     = "http://openbao.openbao.svc.cluster.local:8200"
+    cluster_addr = "http://127.0.0.1:8201"
+    ui           = true

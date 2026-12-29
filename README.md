@@ -52,6 +52,55 @@ A Service of type `LoadBalancer` that uses the VPN's address needs both
 `loadBalancerSourceRanges: [100.64.0.0/10]` and
 `allocateLoadBalancerNodePorts: false`. Without either, h5's other guests get in.
 
+### Keeping data
+
+A PersistentVolumeClaim gets a directory on the node's disk, under
+`/var/mnt/storage`. Its size isn't enforced, and there is no second copy. When a
+claim is deleted, its data stays and the volume shows as `Released`.
+
+## The vault
+
+OpenBao holds the secrets, since this repository is public. An ExternalSecret
+names a path under `secret/`, and External Secrets turns it into a Kubernetes
+Secret. Its page, with the VPN on, is http://bao.i.shiin.org.
+
+It is sealed after every restart, until someone enters the unseal key:
+
+```
+kubectl --context reed --namespace openbao exec -it deployment/openbao -- bao operator unseal
+```
+
+While it is sealed, Secrets already in the cluster stay; new and changed ones
+wait.
+
+### First start
+
+Right after it is deployed, since the first to do this owns it:
+
+1. Create the keys. Both go into a password manager, and neither stays on h5.
+
+   ```
+   kubectl --context reed --namespace openbao exec -it deployment/openbao -- bao operator init -key-shares=1 -key-threshold=1
+   ```
+
+2. Unseal it with the command above.
+3. Set it up. It asks for the root token. Run it again whenever
+   `strata/manifest/openbao/setup-fcm.yaml` changes, after a restart.
+
+   ```
+   kubectl --context reed --namespace openbao exec -it deployment/openbao -- sh /openbao/setup/setup.sh
+   ```
+
+4. Give each person a login, which prints a password. On the page, the method is
+   `Username`.
+
+   ```
+   kubectl --context reed --namespace openbao exec -it deployment/openbao -- sh /openbao/setup/gardener.sh NAME
+   ```
+
+A key for someone else travels encrypted with [age](https://github.com/FiloSottile/age)
+to their SSH public key, never in plain text through a chat.
+
 ## Reaching the cluster
 
 `reed` is closed from outside and reached through a VPN: Tailscale's client with

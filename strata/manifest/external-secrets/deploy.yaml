@@ -1,0 +1,30 @@
+---
+# https://github.com/external-secrets/external-secrets
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: external-secrets}
+spec:
+  selector: {matchLabels: {app: external-secrets}}
+  revisionHistoryLimit: 0
+  strategy: {type: Recreate}
+  template:
+    metadata: {labels: {app: external-secrets}}
+    spec:
+      serviceAccountName: external-secrets
+      containers:
+      - name: external-secrets
+        image: ghcr.io/external-secrets/external-secrets:v3.0.0
+        args:
+        - --concurrent=1
+        - --metrics-addr=:8080
+        - --loglevel=info
+        - --zap-time-encoding=epoch
+        - --enable-cluster-push-secret-reconciler=false
+        ports: [{name: metric, containerPort: 8080}]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1000
+          seccompProfile: {type: RuntimeDefault}

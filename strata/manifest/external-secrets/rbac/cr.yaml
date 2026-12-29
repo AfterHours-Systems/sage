@@ -1,0 +1,52 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: external-secrets}
+rules:
+- apiGroups: [external-secrets.io]
+  resources:
+  - secretstores
+  - clustersecretstores
+  - externalsecrets
+  - clusterexternalsecrets
+  - pushsecrets
+  verbs: [get, list, watch]
+- apiGroups: [external-secrets.io]
+  resources:
+  - externalsecrets
+  - externalsecrets/status
+  - externalsecrets/finalizers
+  - secretstores
+  - secretstores/status
+  - secretstores/finalizers
+  - clustersecretstores
+  - clustersecretstores/status
+  - clustersecretstores/finalizers
+  - clusterexternalsecrets
+  - clusterexternalsecrets/status
+  - clusterexternalsecrets/finalizers
+  - pushsecrets
+  - pushsecrets/status
+  - pushsecrets/finalizers
+  verbs: [get, update, patch]
+- apiGroups: [external-secrets.io]
+  resources: [externalsecrets, pushsecrets]
+  verbs: [create, update, delete]
+- apiGroups: [generators.external-secrets.io]
+  resources: [generatorstates]
+  verbs: [get, list, watch, create, update, patch, delete, deletecollection]
+- apiGroups: ['']
+  resources: [serviceaccounts, namespaces, configmaps]
+  verbs: [get, list, watch]
+- apiGroups: ['']
+  resources: [namespaces]
+  verbs: [update, patch]
+- apiGroups: ['']
+  resources: [secrets]
+  verbs: [get, list, watch, create, update, delete, patch]
+- apiGroups: ['']
+  resources: [serviceaccounts/token]
+  verbs: [create]
+- apiGroups: ['']
+  resources: [events]
+  verbs: [create, patch]

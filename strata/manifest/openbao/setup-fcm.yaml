@@ -1,0 +1,49 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: setup-fcm}
+data:
+  setup.sh: |
+    set -eu
+    printf 'Root token: '
+    [ ! -t 0 ] || stty -echo
+    read -r BAO_TOKEN
+    [ ! -t 0 ] || stty echo
+    echo
+    export BAO_TOKEN
+    bao token lookup >/dev/null
+
+    bao secrets list | grep -q '^secret/' || bao secrets enable -path=secret kv-v2
+    bao auth list | grep -q '^kubernetes/' || bao auth enable kubernetes
+    bao auth list | grep -q '^userpass/' || bao auth enable userpass
+
+    bao write auth/kubernetes/config \
+      kubernetes_host="https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT"
+
+    bao policy write external-secrets - <<POLICY
+    path "secret/data/*" { capabilities = ["read"] }
+    path "secret/metadata/*" { capabilities = ["read", "list"] }
+    POLICY
+
+    bao policy write gardener - <<POLICY
+    path "secret/*" { capabilities = ["create", "read", "update", "patch", "delete", "list"] }
+    POLICY
+
+    bao write auth/kubernetes/role/external-secrets \
+      bound_service_account_names=external-secrets \
+      bound_service_account_namespaces=external-secrets \
+      policies=external-secrets \
+      ttl=1h
+  gardener.sh: |
+    set -eu
+    name=$1
+    printf 'Root token: '
+    [ ! -t 0 ] || stty -echo
+    read -r BAO_TOKEN
+    [ ! -t 0 ] || stty echo
+    echo
+    export BAO_TOKEN
+    password=$(head -c 24 /dev/urandom | base64 | tr '+/' '-_')
+    printf '%s' "$password" | bao write "auth/userpass/users/$name" password=- token_policies=gardener
+    echo "User: $name"
+    echo "Password: $password"

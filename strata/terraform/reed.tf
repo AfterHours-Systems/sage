@@ -159,6 +159,12 @@ data "talos_machine_configuration" "reed" {
         "node-role.kubernetes.io/control-plane" = { "$patch" = "delete" }
       }
     }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "UserVolumeConfig"
+      name       = "storage"
+      volumeType = "directory"
+    }),
     ], var.reed_vpn_key == "" ? [] : [
     yamlencode({
       apiVersion = "v1alpha1"

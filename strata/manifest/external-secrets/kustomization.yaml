@@ -1,0 +1,18 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# https://github.com/external-secrets/external-secrets/releases
+resources:
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/external-secrets.io_externalsecrets.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/external-secrets.io_secretstores.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/external-secrets.io_clustersecretstores.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/external-secrets.io_clusterexternalsecrets.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/external-secrets.io_pushsecrets.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/config/crds/bases/generators.external-secrets.io_generatorstates.yaml
+- ns.yaml
+- deploy.yaml
+- svc.yaml
+- cluster-secret-store.yaml
+- rbac/sa.yaml
+- rbac/cr.yaml
+- rbac/crb.yaml
