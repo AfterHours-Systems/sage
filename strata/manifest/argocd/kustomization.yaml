@@ -7,3 +7,9 @@ resources:
 - ns.yaml
 - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
 - root-application.yaml
+patches:
+- target: {kind: Deployment, name: argocd-server}
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --insecure

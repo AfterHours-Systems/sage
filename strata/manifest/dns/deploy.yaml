@@ -1,0 +1,31 @@
+---
+# https://codeberg.org/k8s-gateway/k8s_gateway
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: dns}
+spec:
+  selector: {matchLabels: {app: dns}}
+  revisionHistoryLimit: 0
+  template:
+    metadata: {labels: {app: dns}}
+    spec:
+      serviceAccountName: dns
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: dns
+        image: codeberg.org/k8s-gateway/k8s_gateway:1.12.1
+        args: [-conf, /etc/coredns/Corefile]
+        ports:
+        - {name: dns, containerPort: 1053, protocol: UDP}
+        - {name: dns-tcp, containerPort: 1053, protocol: TCP}
+        readinessProbe: {httpGet: {path: /ready, port: 8181}}
+        livenessProbe: {httpGet: {path: /health, port: 8080}}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        volumeMounts: [{name: config, mountPath: /etc/coredns}]
+      volumes: [{name: config, configMap: {name: dns-fcm}}]

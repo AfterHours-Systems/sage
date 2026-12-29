@@ -6,7 +6,7 @@
     {
       "src": ["autogroup:member"],
       "dst": ["tag:reed"],
-      "ip": ["tcp:443", "tcp:6443"],
+      "ip": ["udp:53", "tcp:53", "tcp:80", "tcp:443", "tcp:6443"],
     },
   ],
 }

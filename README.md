@@ -36,23 +36,27 @@ leaves the repository leaves the cluster.
 terraform installs ArgoCD once, on a new cluster. From then on it updates
 itself: raise the version in `strata/manifest/argocd/kustomization.yaml`.
 
-Its page, with the VPN on, is at https://127.0.0.1:8443 while this runs:
-
-```
-kubectl --context reed --namespace argocd port-forward service/argocd-server 8443:443
-```
-
-The user is `admin`, the first password:
+Its page, with the VPN on, is http://argocd.i.shiin.org. The user is `admin`, the first password:
 
 ```
 kubectl --context reed --namespace argocd get secret argocd-initial-admin-secret --output go-template='{{.data.password | base64decode}}'
 ```
 
+### Giving a page a name
+
+An HTTPRoute on the gateway `private` states it, and the name exists from then
+on. `strata/manifest/gateway/private/argocd.yaml` is one. Names end in
+`i.shiin.org` and are answered in the VPN alone.
+
+A Service of type `LoadBalancer` that uses the VPN's address needs both
+`loadBalancerSourceRanges: [100.64.0.0/10]` and
+`allocateLoadBalancerNodePorts: false`. Without either, h5's other guests get in.
+
 ## Reaching the cluster
 
 `reed` is closed from outside and reached through a VPN: Tailscale's client with
-a headscale server of our own. A member reaches `reed` on 443 and 6443,
-`reed` reaches no member, and members don't reach each other.
+a headscale server of our own. A member reaches `reed`'s names, pages and
+Kubernetes API, `reed` reaches no member, and members don't reach each other.
 
 The server hands out these rules, so whoever took it over could change them. The
 options below refuse on your own computer what it must never decide: who may
@@ -74,7 +78,24 @@ needs them.
    headscale, who lets you in with
    `headscale auth register --auth-id <ID> --user <you>`.
 4. `tailscale status` lists `reed` and its address.
-5. Get the kubeconfig. It is the admin's and opens the whole cluster, so it goes
+5. Ask `reed`, and only it, for the names under `i.shiin.org`. On macOS:
+
+   ```
+   sudo mkdir -p /etc/resolver
+   echo 'nameserver <reed's address>' | sudo tee /etc/resolver/i.shiin.org
+   ```
+
+   On Linux with systemd-resolved, `/etc/systemd/resolved.conf.d/reed.conf`, then
+   `systemctl restart systemd-resolved`:
+
+   ```
+   [Resolve]
+   DNS=<reed's address>
+   Domains=~i.shiin.org
+   ```
+
+   A browser's own secure DNS ignores this, so turn it off or to the system's.
+6. Get the kubeconfig. It is the admin's and opens the whole cluster, so it goes
    through a chat only encrypted, such as with `age` to your SSH public key. On
    the `terraform` VM:
 
@@ -84,7 +105,7 @@ needs them.
 
    Save it as `~/.kube/reed`, readable by you alone, and put `reed`'s address
    from the VPN in place of `10.0.0.10`.
-6. `kubectl --kubeconfig ~/.kube/reed get node`
+7. `kubectl --kubeconfig ~/.kube/reed get node`
 
 Never enable `--remote-config`: it hands the server every other setting. Join
 single devices only, never one that routes into a home.
@@ -128,6 +149,7 @@ Debian 13, as root.
    PROXMOX_VE_ENDPOINT=https://h5:8006
    PROXMOX_VE_API_TOKEN=terraform@pve!sage=<token>
    TF_VAR_reed_vpn_server=<headscale's address>
+   TF_VAR_reed_vpn_address=<reed's address in the VPN, once it has joined>
    TF_VAR_reed_vpn_key=<a key tagged tag:reed, made there with headscale preauthkeys create>
    SENTRY_LOCATOR=<where errors are reported>
    SERVICE_TOKEN=<a long random string, for calling goterraformd>
