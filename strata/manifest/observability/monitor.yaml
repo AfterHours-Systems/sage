@@ -1,0 +1,76 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: kubelet}
+spec:
+  namespaceSelector: {matchNames: [kube-system]}
+  selector: {matchLabels: {k8s-app: kubelet}}
+  endpoints:
+  - port: https-metrics
+    scheme: https
+    interval: 30s
+    path: /metrics
+    honorLabels: true
+    bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tlsConfig: {insecureSkipVerify: true}
+    metricRelabelings: [{sourceLabels: [__name__], regex: .*_bucket, action: drop}]
+  - port: https-metrics
+    scheme: https
+    interval: 30s
+    path: /metrics/cadvisor
+    honorLabels: true
+    bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tlsConfig: {insecureSkipVerify: true}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: kube-state-metrics}
+spec:
+  selector: {matchLabels: {app: kube-state-metrics}}
+  endpoints: [{port: metric, interval: 30s, honorLabels: true}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: prometheus}
+spec:
+  selector: {matchLabels: {operated-prometheus: 'true'}}
+  endpoints: [{port: web, interval: 30s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: alertmanager}
+spec:
+  selector: {matchLabels: {operated-alertmanager: 'true'}}
+  endpoints: [{port: web, interval: 30s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: argocd}
+spec:
+  namespaceSelector: {matchNames: [argocd]}
+  selector: {matchLabels: {app.kubernetes.io/name: argocd-metrics}}
+  endpoints: [{port: metrics, interval: 30s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: external-secrets}
+spec:
+  namespaceSelector: {matchNames: [external-secrets]}
+  selector: {matchLabels: {app: external-secrets}}
+  endpoints: [{port: metric, interval: 30s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: telemetry}
+spec:
+  namespaceSelector: {matchNames: [telemetry]}
+  selector: {matchLabels: {app: telemetry}}
+  endpoints: [{port: metric, interval: 30s, honorLabels: true}]
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata: {name: terraform}
+spec:
+  jobName: terraform
+  scrapeInterval: 30s
+  staticConfigs: [{targets: ['10.0.0.100:9090']}]

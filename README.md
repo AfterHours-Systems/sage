@@ -62,7 +62,18 @@ Every soil daemon requires `SENTRY_LOCATOR`. On `reed` it is
 `http://key@telemetry.telemetry:8080/1`, on the `terraform` VM
 `http://key@10.0.0.10:8080/1`. What they report shows on
 http://telemetry.i.shiin.org/errors, one row per error with its latest
-occurrence.
+occurrence. The address of the page needs the VPN, like every other.
+
+### Numbers and alerts
+
+Prometheus collects what `strata/manifest/observability/monitor.yaml` names, and
+`rule.yaml` beside it says what is an alert. They show on
+http://prometheus.i.shiin.org/alerts, and what is firing on
+http://alertmanager.i.shiin.org, where whoever is in the VPN can silence one.
+Nothing is sent anywhere yet.
+
+An alert wants someone to do something. A number worth a look and no more needs
+none.
 
 ### Keeping data
 
@@ -212,7 +223,10 @@ Debian 13, as root.
    TF_VAR_reed_vpn_server=<headscale's address>
    TF_VAR_reed_vpn_address=<reed's address in the VPN, once it has joined>
    TF_VAR_reed_vpn_key=<a key tagged tag:reed, made there with headscale preauthkeys create>
-   SENTRY_LOCATOR=<where errors are reported>
+   SENTRY_LOCATOR=http://key@10.0.0.10:8080/1
+   GOTELEMETRY_HOST=10.0.0.10
+   GOTELEMETRY_PORT=8080
+   GOTELEMETRY_INSECURE=1
    SERVICE_TOKEN=<a long random string, for calling goterraformd>
    ```
 

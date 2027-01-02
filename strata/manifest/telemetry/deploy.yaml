@@ -24,7 +24,7 @@ spec:
         envFrom:
         - {configMapRef: {name: telemetry}}
         - {secretRef: {name: telemetry}}
-        ports: [{name: web, containerPort: 8080}]
+        ports: [{name: web, containerPort: 8080}, {name: metric, containerPort: 9090}]
         livenessProbe: {httpGet: {path: /health, port: web}}
         readinessProbe: {httpGet: {path: /health, port: web}}
         securityContext:

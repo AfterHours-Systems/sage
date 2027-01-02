@@ -1,0 +1,20 @@
+---
+# https://github.com/prometheus/alertmanager/releases
+apiVersion: monitoring.coreos.com/v1
+kind: Alertmanager
+metadata: {name: operated}
+spec:
+  version: v0.35.1
+  externalUrl: http://alertmanager.i.shiin.org
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 2000
+    fsGroup: 2000
+    seccompProfile: {type: RuntimeDefault}
+  storage:
+    volumeClaimTemplate:
+      spec:
+        storageClassName: local-path
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}

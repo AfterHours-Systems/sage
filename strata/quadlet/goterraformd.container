@@ -13,7 +13,7 @@ Volume=/etc/goterraformd/proxmox.pem:/etc/ssl/certs/proxmox.pem:ro
 Environment=REPOSITORY=https://github.com/AfterHours-Systems/sage.git
 Environment=CLONE_DIRECTORY=/srv/sage
 Environment=TERRAFORM_DIRECTORY=strata/terraform
-Environment=METRIC_BIND_ADDRESS=127.0.0.1
+Environment=METRIC_BIND_ADDRESS=10.0.0.100
 Environment=TF_IN_AUTOMATION=1
 EnvironmentFile=/etc/goterraformd/environment
 StopTimeout=40

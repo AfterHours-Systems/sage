@@ -1,0 +1,31 @@
+---
+# https://github.com/prometheus-operator/prometheus-operator
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus-operator}
+spec:
+  selector: {matchLabels: {app: prometheus-operator}}
+  revisionHistoryLimit: 0
+  strategy: {type: Recreate}
+  template:
+    metadata: {labels: {app: prometheus-operator}}
+    spec:
+      serviceAccountName: prometheus-operator
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: prometheus-operator
+        image: quay.io/prometheus-operator/prometheus-operator:v0.96.0
+        args:
+        - --kubelet-service=kube-system/kubelet
+        - --kubelet-endpoints=false
+        - --kubelet-endpointslice=true
+        - --prometheus-config-reloader=quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0
+        ports: [{name: web, containerPort: 8080}]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}

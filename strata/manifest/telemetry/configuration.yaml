@@ -4,6 +4,7 @@ kind: ConfigMap
 metadata: {name: telemetry}
 data:
   BIND_ADDRESS: '0.0.0.0'
+  METRIC_PORT: '9090'
   LITE_PATH: /data/telemetry.db
   TZ: Europe/Berlin
   SENTRY_LOCATOR: 'http://key@telemetry.telemetry:8080/1'

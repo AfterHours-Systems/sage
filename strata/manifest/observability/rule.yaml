@@ -1,0 +1,42 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: reed}
+spec:
+  groups:
+  - name: reed
+    rules:
+    - alert: VaultSealed
+      expr: max by (name) (clustersecretstore_status_condition{condition="Ready", status="True"}) == 0
+      for: 5m
+      labels: {severity: critical}
+      annotations: {summary: OpenBao is sealed or away}
+    - alert: ApplicationUnwell
+      expr: max by (name) (argocd_app_info{health_status!="Healthy"} or argocd_app_info{sync_status!="Synced"}) == 1
+      for: 15m
+      labels: {severity: warning}
+      annotations: {summary: '{{ $labels.name }} is unhealthy or out of sync in ArgoCD'}
+    - alert: ApplyNotSucceeding
+      expr: time() - provision_last_success_timestamp_seconds > 21600 unless on (job) provision_paused == 1
+      for: 15m
+      labels: {severity: warning}
+      annotations: {summary: '{{ $labels.job }} has had no successful apply in over 6 hours'}
+    - alert: ContainerNotStarting
+      expr: max by (namespace, container) (max_over_time(kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|ImagePullBackOff|CreateContainerConfigError"}[5m])) == 1
+      for: 10m
+      labels: {severity: warning}
+      annotations: {summary: '{{ $labels.container }} in {{ $labels.namespace }} does not get started'}
+    - alert: DiskFilling
+      expr: container_fs_usage_bytes{id="/", device="/dev/sda3"} / container_fs_limit_bytes{id="/", device="/dev/sda3"} > 0.8
+      for: 15m
+      labels: {severity: warning}
+      annotations: {summary: 'the disk of reed is {{ $value | humanizePercentage }} full'}
+    - alert: TargetDown
+      expr: up == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations: {summary: '{{ $labels.job }} does not answer Prometheus'}
+    - alert: ErrorsOpen
+      expr: telemetry_error_issues > 0
+      labels: {severity: warning}
+      annotations: {summary: '{{ $labels.service }} has {{ $value }} open errors'}
