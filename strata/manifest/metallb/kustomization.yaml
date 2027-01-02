@@ -4,6 +4,7 @@ kind: Kustomization
 # https://github.com/metallb/metallb/releases
 resources:
 - https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml
+- machine-pool.yaml
 patches:
 - target: {kind: DaemonSet, name: speaker}
   patch: |-

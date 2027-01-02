@@ -56,6 +56,14 @@ h5's other guests reach nothing on `reed` but what
 `strata/terraform/reed_firewall.tf` lets in, and that counts for Services and pods
 too. Something a guest should reach needs a rule there.
 
+### Errors
+
+Every soil daemon requires `SENTRY_LOCATOR`. On `reed` it is
+`http://key@telemetry.telemetry:8080/1`, on the `terraform` VM
+`http://key@10.0.0.10:8080/1`. What they report shows on
+http://telemetry.i.shiin.org/errors, one row per error with its latest
+occurrence.
+
 ### Keeping data
 
 A PersistentVolumeClaim gets a directory on the node's disk, under

@@ -1,7 +1,7 @@
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: telemetry-ecm}
+metadata: {name: telemetry}
 data:
   BIND_ADDRESS: '0.0.0.0'
   LITE_PATH: /data/telemetry.db

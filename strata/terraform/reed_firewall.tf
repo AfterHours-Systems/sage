@@ -23,4 +23,14 @@ resource "proxmox_virtual_environment_firewall_rules" "reed" {
     dport   = "6443,50000"
     comment = "terraform reaches Kubernetes and Talos"
   }
+
+  rule {
+    type    = "in"
+    action  = "ACCEPT"
+    source  = local.terraform_address
+    dest    = local.reed_address
+    proto   = "tcp"
+    dport   = "8080"
+    comment = "the terraform VM reports its errors"
+  }
 }

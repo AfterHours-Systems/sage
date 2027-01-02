@@ -22,7 +22,7 @@ spec:
       - name: telemetry
         image: ghcr.io/funtimecoding/telemetry:v0.11.336
         envFrom:
-        - {configMapRef: {name: telemetry-ecm}}
+        - {configMapRef: {name: telemetry}}
         - {secretRef: {name: telemetry}}
         ports: [{name: web, containerPort: 8080}]
         livenessProbe: {httpGet: {path: /health, port: web}}
