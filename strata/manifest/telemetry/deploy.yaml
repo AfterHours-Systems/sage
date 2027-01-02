@@ -1,0 +1,35 @@
+---
+# https://github.com/funtimecoding/soil/tree/main/cmd/gotelemetryd
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: telemetry}
+spec:
+  selector: {matchLabels: {app: telemetry}}
+  revisionHistoryLimit: 0
+  strategy: {type: Recreate}
+  template:
+    metadata: {labels: {app: telemetry}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetry
+        image: ghcr.io/funtimecoding/telemetry:v0.11.336
+        envFrom:
+        - {configMapRef: {name: telemetry-ecm}}
+        - {secretRef: {name: telemetry}}
+        ports: [{name: web, containerPort: 8080}]
+        livenessProbe: {httpGet: {path: /health, port: web}}
+        readinessProbe: {httpGet: {path: /health, port: web}}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: telemetry}}]

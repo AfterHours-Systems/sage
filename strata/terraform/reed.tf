@@ -1,4 +1,5 @@
 locals {
+  terraform_address  = "10.0.0.100"
   reed_address       = "10.0.0.10"
   talos_version      = "v1.14.9"
   talos_contract     = "v1.14.9"
@@ -90,7 +91,8 @@ resource "proxmox_virtual_environment_vm" "reed" {
   }
 
   network_device {
-    bridge = "vnet0"
+    bridge   = "vnet0"
+    firewall = true
   }
 
   operating_system {

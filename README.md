@@ -50,7 +50,11 @@ on. `strata/manifest/gateway/private/argocd.yaml` is one. Names end in
 
 A Service of type `LoadBalancer` that uses the VPN's address needs both
 `loadBalancerSourceRanges: [100.64.0.0/10]` and
-`allocateLoadBalancerNodePorts: false`. Without either, h5's other guests get in.
+`allocateLoadBalancerNodePorts: false`.
+
+h5's other guests reach nothing on `reed` but what
+`strata/terraform/reed_firewall.tf` lets in, and that counts for Services and pods
+too. Something a guest should reach needs a rule there.
 
 ### Keeping data
 

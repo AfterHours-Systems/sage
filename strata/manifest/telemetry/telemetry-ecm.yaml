@@ -1,0 +1,12 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: telemetry-ecm}
+data:
+  BIND_ADDRESS: '0.0.0.0'
+  LITE_PATH: /data/telemetry.db
+  TZ: Europe/Berlin
+  SENTRY_LOCATOR: 'http://key@telemetry.telemetry:8080/1'
+  GOTELEMETRY_HOST: telemetry.telemetry
+  GOTELEMETRY_PORT: '8080'
+  GOTELEMETRY_INSECURE: '1'
